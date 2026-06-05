@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Résistance Bactérienne aux Antibiotiques</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #080c0a;
+            --bg-secondary: #0d1411;
+            --card: #111a16;
+            --card-hover: #162420;
+            --border: #1e3a2f;
+            --accent: #00c9a7;
+            --accent-dim: rgba(0,201,167,0.15);
+            --accent-glow: rgba(0,201,167,0.3);
+            --warn: #f0a500;
+            --danger: #ff4757;
+            --fg: #e8f0ec;
+            --fg-muted: #8fa89b;
+            --success: #2ed573;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, h5 { font-family: 'Space Grotesk', sans-serif; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        /* Hero Canvas */
+        #heroCanvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+        }
+
+        /* Nav */
+        .nav-glass {
+            background: rgba(8,12,10,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-link {
+            position: relative;
+            color: var(--fg-muted);
+            transition: color 0.3s;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--accent); }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px; left: 0;
+            width: 0; height: 2px;
+            background: var(--accent);
+            transition: width 0.3s;
+        }
+        .nav-link:hover::after, .nav-link.active::after { width: 100%; }
+
+        /* Section styling */
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+        }
+        .section-subtitle {
+            color: var(--fg-muted);
+            font-size: 1.05rem;
+            max-width: 600px;
+        }
+        .accent-line {
+            width: 60px; height: 3px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        /* Cards */
+        .glass-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+        }
+        .glass-card:hover {
+            background: var(--card-hover);
+            border-color: var(--accent);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0,201,167,0.08);
+        }
+
+        /* Flashcard */
+        .flashcard-container { perspective: 1200px; }
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 280px;
+            transition: transform 0.6s cubic-bezier(0.4,0,0.2,1);
+            transform-style: preserve-3d;
+        }
+        .flashcard-inner.flipped { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+        }
+        .flashcard-front {
+            background: linear-gradient(145deg, var(--card), #0f1f1a);
+            border: 1px solid var(--border);
+        }
+        .flashcard-back {
+            background: linear-gradient(145deg, #0a2a20, var(--card));
+            border: 1px solid var(--accent);
+            transform: rotateY(180deg);
+        }
+
+        /* MCQ */
+        .mcq-option {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .mcq-option:hover:not(.disabled) {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+        }
+        .mcq-option.correct {
+            border-color: var(--success);
+            background: rgba(46,213,115,0.12);
+        }
+        .mcq-option.incorrect {
+            border-color: var(--danger);
+            background: rgba(255,71,87,0.1);
+        }
+        .mcq-option.disabled { cursor: default; opacity: 0.7; }
+        .mcq-option .letter {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+        .mcq-option.correct .letter { background: var(--success); color: #000; border-color: var(--success); }
+        .mcq-option.incorrect .letter { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+        /* Progress bar */
+        .progress-track {
+            width: 100%; height: 6px;
+            background: var(--bg);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #00e6be);
+            border-radius: 3px;
+            transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        /* Mechanism explorer */
+        .mech-tab {
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--fg-muted);
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .mech-tab:hover { color: var(--fg); background: var(--card); }
+        .mech-tab.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* Table */
+        .bmr-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .bmr-table thead th {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+            border-bottom: 2px solid var(--border);
+        }
+        .bmr-table thead th:first-child { border-radius: 12px 0 0 0; }
+        .bmr-table thead th:last-child { border-radius: 0 12px 0 0; }
+        .bmr-table tbody td {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+            color: var(--fg-muted);
+            transition: all 0.2s;
+        }
+        .bmr-table tbody tr:hover td {
+            background: var(--accent-dim);
+            color: var(--fg);
+        }
+        .bmr-table tbody tr:last-child td:first-child { border-radius: 0 0 0 12px; }
+        .bmr-table tbody tr:last-child td:last-child { border-radius: 0 0 12px 0; }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-accent { background: var(--accent-dim); color: var(--accent); }
+        .badge-warn { background: rgba(240,165,0,0.15); color: var(--warn); }
+        .badge-danger { background: rgba(255,71,87,0.12); color: var(--danger); }
+
+        /* Bacteria animation */
+        .bacterium {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.08;
+            animation: floatBacteria 20s ease-in-out infinite;
+        }
+        @keyframes floatBacteria {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-30px) rotate(90deg); }
+            50% { transform: translateY(-10px) rotate(180deg); }
+            75% { transform: translateY(-40px) rotate(270deg); }
+        }
+
+        /* Pulse */
+        .pulse-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+            50% { box-shadow: 0 0 0 12px rgba(0,201,167,0); }
+        }
+
+        /* Fade in */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            z-index: 9999;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.show { transform: translateX(0); }
+        .toast-success { background: #0a2a18; border: 1px solid var(--success); color: var(--success); }
+        .toast-error { background: #2a0a0f; border: 1px solid var(--danger); color: var(--danger); }
+        .toast-info { background: #0a1a2a; border: 1px solid #4dabf7; color: #4dabf7; }
+
+        /* Summary tree */
+        .tree-branch {
+            position: relative;
+            padding-left: 2rem;
+            border-left: 2px solid var(--border);
+        }
+        .tree-branch::before {
+            content: '';
+            position: absolute;
+            left: -2px; top: 1.2rem;
+            width: 2rem; height: 2px;
+            background: var(--border);
+        }
+        .tree-node {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+        .tree-node::before {
+            content: '';
+            position: absolute;
+            left: -2rem; top: 0.9rem;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--bg);
+        }
+
+        /* Smooth scroll */
+        html { scroll-behavior: smooth; }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .section-title { font-size: 1.8rem; }
+            .flashcard-inner { height: 240px; }
+            .mech-tab { padding: 0.5rem 1rem; font-size: 0.75rem; }
+        }
+
+        /* Print hidden */
+        @media print { .no-print { display: none !important; } }
+
+        /* Keyframes */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px var(--accent-glow); }
+            50% { box-shadow: 0 0 40px var(--accent-glow), 0 0 60px rgba(0,201,167,0.1); }
+        }
+        .glow-anim { animation: glow 3s ease-in-out infinite; }
+
+        /* Score circle */
+        .score-circle {
+            width: 160px; height: 160px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .score-circle svg {
+            position: absolute;
+            top: 0; left: 0;
+            transform: rotate(-90deg);
+        }
+        .score-circle circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+        .score-circle .track { stroke: var(--border); }
+        .score-circle .fill-circle {
+            stroke: var(--accent);
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        /* Tab indicator */
+        .section-tab {
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--fg-muted);
+        }
+        .section-tab:hover { color: var(--fg); }
+        .section-tab.active {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+        }
+
+        /* Mechanism SVG */
+        .mech-visual {
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Streak animation for hero text */
+        .hero-strike {
+            position: relative;
+            display: inline-block;
+        }
+        .hero-strike::after {
+            content: '';
+            position: absolute;
+            bottom: 4px; left: 0;
+            width: 100%; height: 6px;
+            background: var(--accent);
+            opacity: 0.4;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav-glass fixed top-0 left-0 w-full z-50 no-print">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <a href="#hero" class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+                <i class="fas fa-shield-virus text-sm text-black"></i>
+            </div>
+            <span class="font-bold text-sm tracking-tight" style="font-family:'Space Grotesk'">AntiBioResist</span>
+        </a>
+        <div class="hidden md:flex items-center gap-8">
+            <a href="#summary" class="nav-link">Resume</a>
+            <a href="#mechanisms" class="nav-link">Mecanismes</a>
+            <a href="#flashcards" class="nav-link">Flashcards</a>
+            <a href="#mcq" class="nav-link">QCM</a>
+            <a href="#bmr" class="nav-link">BMR</a>
+        </div>
+        <button id="mobileMenuBtn" class="md:hidden text-xl" style="color:var(--fg-muted)">
+            <i class="fas fa-bars"></i>
+        </button>
+    </div>
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="hidden md:hidden px-6 pb-4 flex flex-col gap-3">
+        <a href="#summary" class="nav-link">Resume</a>
+        <a href="#mechanisms" class="nav-link">Mecanismes</a>
+        <a href="#flashcards" class="nav-link">Flashcards</a>
+        <a href="#mcq" class="nav-link">QCM</a>
+        <a href="#bmr" class="nav-link">BMR</a>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section id="hero" class="relative min-h-screen flex items-center justify-center overflow-hidden">
+    <canvas id="heroCanvas"></canvas>
+    <!-- Decorative blobs -->
+    <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-10" style="background:radial-gradient(circle, var(--accent), transparent 70%);filter:blur(80px)"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-5" style="background:radial-gradient(circle, var(--warn), transparent 70%);filter:blur(60px)"></div>
+
+    <div class="relative z-10 text-center px-6 max-w-4xl" style="animation: slideUp 1s ease-out">
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-8" style="background:var(--accent-dim);border:1px solid var(--border)">
+            <div class="pulse-dot"></div>
+            <span class="text-sm font-medium" style="color:var(--accent)">Pharmacologie — Module 26</span>
+        </div>
+        <h1 class="text-5xl md:text-7xl font-bold leading-tight mb-6" style="font-family:'Space Grotesk';letter-spacing:-0.04em">
+            La Resistance<br>
+            <span class="hero-strike" style="color:var(--accent)">Bacterienne</span> aux<br>
+            Antibiotiques
+        </h1>
+        <p class="text-lg md:text-xl mb-10 max-w-2xl mx-auto" style="color:var(--fg-muted);line-height:1.7">
+            Comprendre, memoriser et maitriser les mecanismes de resistance bacterienne pour une prescription antibiotique raisonnee.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-4">
+            <a href="#summary" class="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-black transition-all hover:scale-105" style="background:var(--accent)">
+                <i class="fas fa-bolt"></i> Commencer l'apprentissage
+            </a>
+            <a href="#mcq" class="inline-flex items-center gap-2 px-8 py-4 rounded-xl font-semibold transition-all hover:scale-105" style="background:var(--card);border:1px solid var(--border);color:var(--fg)">
+                <i class="fas fa-brain"></i> Passer les QCM
+            </a>
+        </div>
+        <!-- Stats -->
+        <div class="flex flex-wrap items-center justify-center gap-8 mt-16">
+            <div class="text-center">
+                <div class="text-3xl font-bold" style="color:var(--accent)">4</div>
+                <div class="text-xs mt-1" style="color:var(--fg-muted)">Mecanismes cles</div>
+            </div>
+            <div style="width:1px;height:40px;background:var(--border)"></div>
+            <div class="text-center">
+                <div class="text-3xl font-bold" style="color:var(--warn)">15</div>
+                <div class="text-xs mt-1" style="color:var(--fg-muted)">Questions QCM</div>
+            </div>
+            <div style="width:1px;height:40px;background:var(--border)"></div>
+            <div class="text-center">
+                <div class="text-3xl font-bold" style="color:var(--fg)">12</div>
+                <div class="text-xs mt-1" style="color:var(--fg-muted)">Flashcards</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 z-10" style="animation: floatBacteria 3s ease-in-out infinite">
+        <span class="text-xs" style="color:var(--fg-muted)">Defiler</span>
+        <i class="fas fa-chevron-down text-sm" style="color:var(--accent)"></i>
+    </div>
+</section>
+
+<!-- Summary Section -->
+<section id="summary" class="py-24 px-6">
+    <div class="max-w-7xl mx-auto">
+        <div class="fade-in mb-16">
+            <div class="accent-line mb-4"></div>
+            <h2 class="section-title mb-3">Resume Puissant</h2>
+            <p class="section-subtitle">L'essentiel de la resistance bacterienne aux antibiotiques en un coup d'oeil structure.</p>
+        </div>
+
+        <!-- Definition Cards -->
+        <div class="grid md:grid-cols-2 gap-6 mb-12 fade-in">
+            <div class="glass-card p-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:var(--accent-dim)">
+                        <i class="fas fa-microscope" style="color:var(--accent)"></i>
+                    </div>
+                    <h3 class="text-lg font-bold">Definition Microbiologique</h3>
+                </div>
+                <p style="color:var(--fg-muted);line-height:1.8">
+                    Une souche bacterienne est <strong style="color:var(--fg)">resistante</strong> lorsqu'elle se developpe en presence d'une concentration d'ATB plus elevee que celle qui inhibe la majorite des autres souches de la meme espece. Cette resistance se caracterise par :
+                </p>
+                <div class="flex flex-wrap gap-2 mt-4">
+                    <span class="badge badge-accent">Naturelle ou acquise</span>
+                    <span class="badge badge-accent">Support genetique</span>
+                    <span class="badge badge-accent">Mecanisme</span>
+                </div>
+            </div>
+            <div class="glass-card p-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:rgba(240,165,0,0.15)">
+                        <i class="fas fa-stethoscope" style="color:var(--warn)"></i>
+                    </div>
+                    <h3 class="text-lg font-bold">Definition Clinique</h3>
+                </div>
+                <p style="color:var(--fg-muted);line-height:1.8">
+                    Une bacterie est <strong style="color:var(--fg)">resistante</strong> quand elle echappe a l'action de l'antibiotique prescrit, se manifestant par un <strong style="color:var(--danger)">echec clinique</strong> relatif ou absolu apres environ <strong style="color:var(--warn)">72 heures</strong> de traitement.
+                </p>
+                <div class="flex flex-wrap gap-2 mt-4">
+                    <span class="badge badge-warn">Absence d'amelioration</span>
+                    <span class="badge badge-danger">Prescription 2e ATB</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tree Structure: Types & Supports -->
+        <div class="glass-card p-8 md:p-10 mb-12 fade-in">
+            <h3 class="text-xl font-bold mb-8 flex items-center gap-3">
+                <i class="fas fa-sitemap" style="color:var(--accent)"></i>
+                Types de Resistance & Supports Genetiques
+            </h3>
+            <div class="grid md:grid-cols-2 gap-10">
+                <!-- Natural -->
+                <div>
+                    <h4 class="font-bold text-base mb-4" style="color:var(--accent)">
+                        <i class="fas fa-dna mr-2"></i>Resistance Naturelle
+                    </h4>
+                    <div class="tree-branch">
+                        <div class="tree-node">
+                            <p class="text-sm font-semibold mb-1">Caractere specifique d'espece</p>
+                            <p class="text-xs" style="color:var(--fg-muted)">Presente chez TOUTES les souches de la meme espece</p>
+                        </div>
+                        <div class="tree-node">
+                            <p class="text-sm font-semibold mb-1">Transmission verticale</p>
+                            <p class="text-xs" style="color:var(--fg-muted)">Transmise a la descendance — souches « sauvages »</p>
+                        </div>
+                        <div class="tree-node">
+                            <p class="text-sm font-semibold mb-1">Support: Chromosomique</p>
+                            <p class="text-xs" style="color:var(--fg-muted)">Preexiste chez la bacterie, stable, specifique</p>
+                        </div>
+                        <div class="tree-node">
+                            <p class="text-sm font-semibold mb-1">Marqueur d'identification</p>
+                            <p class="text-xs" style="color:var(--fg-muted)">Utile pour identifier la bacterie</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Acquired -->
+                <div>
+                    <h4 class="font-bold text-base mb-4" style="color:var(--warn)">
+                        <i class="fas fa-mutation mr-2"></i>Resistance Acquise
+                    </h4>
+                    <div class="tree-branch" style="border-color:rgba(240,165,0,0.3)">
+                        <div class="tree-node">
+                            <p class="text-sm font-semibold mb-1">Acquisition de nouveaux mecanismes</p>
+                            <p class="text-xs" style="color:var(--fg-muted)">Souche auparavant sensible devient resistante</p>
+                        </div>
+                        <div style="padding-left:2rem;border-left:2px solid rgba(240,165,0,0.3);margin-top:0.5rem;margin-bottom:1rem">
+                            <div class="tree-node">
+                                <p class="text-sm font-semibold" style="color:var(--accent)">Chromosomique (mutation)</p>
+                                <p class="text-xs" style="color:var(--fg-muted)">Rare, verticale, permanente</p>
+                            </div>
+                            <div class="tree-node">
+                                <p class="text-sm font-semibold" style="color:var(--danger)">Extra-chromosomique (80%)</p>
+                                <p class="text-xs" style="color:var(--fg-muted)">Plasmides, transposons, integrons — Horizontale, contagieuse, non specifique, poly-resistance possible</p>
+                            </div>
+                        </div>
+                        <div class="tree-node">
+                            <p class="text-sm font-semibold mb-1">Transfert horizontal</p>
+                            <p class="text-xs" style="color:var(--fg-muted)">Transduction, transformation, conjugaison bacterienne</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Factors -->
+        <div class="fade-in mb-12">
+            <h3 class="text-xl font-bold mb-6 flex items-center gap-3">
+                <i class="fas fa-exclamation-triangle" style="color:var(--warn)"></i>
+                Facteurs Favorisants
+            </h3>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card p-6 text-center">
+                    <div class="w-14 h-14 rounded-xl mx-auto mb-4 flex items-center justify-center" style="background:rgba(255,71,87,0.1)">
+                        <i class="fas fa-pills text-xl" style="color:var(--danger)"></i>
+                    </div>
+                    <h4 class="font-bold text-sm mb-2">Mauvais usage</h4>
+                    <p class="text-xs" style="color:var(--fg-muted)">Usage irrationnel des ATB dans les pays en developpement</p>
+                </div>
+                <div class="glass-card p-6 text-center">
+                    <div class="w-14 h-14 rounded-xl mx-auto mb-4 flex items-center justify-center" style="background:rgba(240,165,0,0.1)">
+                        <i class="fas fa-cow text-xl" style="color:var(--warn)"></i>
+                    </div>
+                    <h4 class="font-bold text-sm mb-2">Usage veterinaire</h4>
+                    <p class="text-xs" style="color:var(--fg-muted)">Utilisation des antibiotiques chez les animaux d'elevage</p>
+                </div>
+                <div class="glass-card p-6 text-center">
+                    <div class="w-14 h-14 rounded-xl mx-auto mb-4 flex items-center justify-center" style="background:var(--accent-dim)">
+                        <i class="fas fa-filter text-xl" style="color:var(--accent)"></i>
+                    </div>
+                    <h4 class="font-bold text-sm mb-2">Pression de selection</h4>
+                    <p class="text-xs" style="color:var(--fg-muted)">Les ATB deciment les sensibles, les resistantes prosperent</p>
+                </div>
+                <div class="glass-card p-6 text-center">
+                    <div class="w-14 h-14 rounded-xl mx-auto mb-4 flex items-center justify-center" style="background:rgba(77,171,247,0.1)">
+                        <i class="fas fa-hands-wash text-xl" style="color:#4dabf7"></i>
+                    </div>
+                    <h4 class="font-bold text-sm mb-2">Dissémination</h4>
+                    <p class="text-xs" style="color:var(--fg-muted)">Contacts interhumains, defaut d'hygiene, manque d'isolement</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key principle -->
+        <div class="glass-card p-8 fade-in glow-anim" style="border-color:var(--accent)">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style="background:var(--accent)">
+                    <i class="fas fa-key text-black text-lg"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg mb-2">Principe Fondamental</h3>
+                    <p style="color:var(--fg-muted);line-height:1.8">
+                        Pour etre efficace, un antibiotique doit <strong style="color:var(--fg)">(1) penetrer</strong> dans la bacterie, <strong style="color:var(--fg)">(2) demeurer sous forme active</strong>, et <strong style="color:var(--fg)">(3) se fixer a une cible specifique</strong>. Si l'une de ces conditions n'est pas remplie, la bacterie est <strong style="color:var(--danger)">RESISTANTE</strong>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Mechanisms Explorer -->
+<section id="mechanisms" class="py-24 px-6" style="background:var(--bg-secondary)">
+    <div class="max-w-7xl mx-auto">
+        <div class="fade-in mb-12">
+            <div class="accent-line mb-4"></div>
+            <h2 class="section-title mb-3">Exploreur de Mecanismes</h2>
+            <p class="section-subtitle">Les 4 grands mecanismes de resistance bacterienne aux antibiotiques, expliques visuellement.</p>
+        </div>
+
+        <div class="flex flex-wrap gap-3 mb-8 fade-in" id="mechTabs">
+            <button class="mech-tab active" data-mech="0"><i class="fas fa-scissors mr-2"></i>Inactivation Enzymatique</button>
+            <button class="mech-tab" data-mech="1"><i class="fas fa-bullseye mr-2"></i>Modification de Cible</button>
+            <button class="mech-tab" data-mech="2"><i class="fas fa-arrow-up-from-bracket mr-2"></i>Pompes a Efflux</button>
+            <button class="mech-tab" data-mech="3"><i class="fas fa-shield-halved mr-2"></i>Permeabilite Reduite</button>
+        </div>
+
+        <div id="mechContent" class="fade-in">
+            <!-- Content injected by JS -->
+        </div>
+    </div>
+</section>
+
+<!-- Flashcards Section -->
+<section id="flashcards" class="py-24 px-6">
+    <div class="max-w-5xl mx-auto">
+        <div class="fade-in mb-12">
+            <div class="accent-line mb-4"></div>
+            <h2 class="section-title mb-3">Flashcards Memorisation</h2>
+            <p class="section-subtitle">Cliquez pour retourner. Mémorisez efficacement les notions cles.</p>
+        </div>
+
+        <div class="flex items-center justify-between mb-6 fade-in">
+            <div class="flex items-center gap-3">
+                <span class="text-sm" style="color:var(--fg-muted)">Carte</span>
+                <span id="fcCounter" class="font-bold" style="color:var(--accent)">1 / 12</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="fcPrev" class="w-10 h-10 rounded-lg flex items-center justify-center transition-all hover:scale-110" style="background:var(--card);border:1px solid var(--border)">
+                    <i class="fas fa-chevron-left text-sm"></i>
+                </button>
+                <button id="fcNext" class="w-10 h-10 rounded-lg flex items-center justify-center transition-all hover:scale-110" style="background:var(--card);border:1px solid var(--border)">
+                    <i class="fas fa-chevron-right text-sm"></i>
+                </button>
+                <button id="fcShuffle" class="w-10 h-10 rounded-lg flex items-center justify-center transition-all hover:scale-110" style="background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent)">
+                    <i class="fas fa-shuffle text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="progress-track mb-8 fade-in">
+            <div id="fcProgress" class="progress-fill" style="width:8.33%"></div>
+        </div>
+
+        <div class="flashcard-container fade-in" id="flashcardContainer">
+            <div class="flashcard-inner" id="flashcardInner" onclick="this.classList.toggle('flipped')">
+                <div class="flashcard-front" id="fcFront">
+                    <!-- Injected -->
+                </div>
+                <div class="flashcard-back" id="fcBack">
+                    <!-- Injected -->
+                </div>
+            </div>
+        </div>
+
+        <p class="text-center text-sm mt-6 fade-in" style="color:var(--fg-muted)">
+            <i class="fas fa-hand-pointer mr-1"></i> Cliquez sur la carte pour retourner
+        </p>
+    </div>
+</section>
+
+<!-- MCQ Section -->
+<section id="mcq" class="py-24 px-6" style="background:var(--bg-secondary)">
+    <div class="max-w-4xl mx-auto">
+        <div class="fade-in mb-12">
+            <div class="accent-line mb-4"></div>
+            <h2 class="section-title mb-3">QCM Interactifs</h2>
+            <p class="section-subtitle">Testez vos connaissances avec des questions soigneusement elaborees a partir du cours.</p>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quizContainer" class="fade-in">
+            <!-- Quiz Header -->
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="badge badge-accent" id="qNum">Question 1/15</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm" style="color:var(--fg-muted)"><i class="fas fa-check-circle mr-1" style="color:var(--success)"></i><span id="qCorrect">0</span></span>
+                    <span class="text-sm" style="color:var(--fg-muted)"><i class="fas fa-times-circle mr-1" style="color:var(--danger)"></i><span id="qWrong">0</span></span>
+                </div>
+            </div>
+
+            <div class="progress-track mb-8">
+                <div id="quizProgress" class="progress-fill" style="width:0%"></div>
+            </div>
+
+            <!-- Question -->
+            <div class="glass-card p-8 mb-6" id="questionCard">
+                <p id="questionText" class="text-lg font-semibold leading-relaxed" style="min-height:60px"></p>
+            </div>
+
+            <!-- Options -->
+            <div id="optionsContainer" class="flex flex-col gap-3 mb-6">
+                <!-- Injected -->
+            </div>
+
+            <!-- Explanation -->
+            <div id="explanationBox" class="hidden glass-card p-6 mb-6" style="border-color:var(--accent)">
+                <div class="flex items-center gap-2 mb-3">
+                    <i class="fas fa-lightbulb" style="color:var(--warn)"></i>
+                    <span class="font-bold text-sm">Explication</span>
+                </div>
+                <p id="explanationText" class="text-sm leading-relaxed" style="color:var(--fg-muted)"></p>
+            </div>
+
+            <!-- Next Button -->
+            <div class="flex justify-end">
+                <button id="nextQBtn" class="hidden px-6 py-3 rounded-xl font-bold transition-all hover:scale-105" style="background:var(--accent);color:#000">
+                    Question suivante <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Results (hidden initially) -->
+        <div id="quizResults" class="hidden fade-in">
+            <div class="glass-card p-10 text-center">
+                <h3 class="text-2xl font-bold mb-8">Resultats du QCM</h3>
+                <div class="score-circle mx-auto mb-8">
+                    <svg width="160" height="160">
+                        <circle class="track" cx="80" cy="80" r="70"></circle>
+                        <circle class="fill-circle" id="scoreCircle" cx="80" cy="80" r="70"></circle>
+                    </svg>
+                    <div class="text-center">
+                        <div id="scorePercent" class="text-4xl font-bold" style="color:var(--accent)">0%</div>
+                        <div class="text-xs" style="color:var(--fg-muted)">Score</div>
+                    </div>
+                </div>
+                <div class="flex justify-center gap-8 mb-8">
+                    <div>
+                        <div id="finalCorrect" class="text-2xl font-bold" style="color:var(--success)">0</div>
+                        <div class="text-xs" style="color:var(--fg-muted)">Correctes</div>
+                    </div>
+                    <div>
+                        <div id="finalWrong" class="text-2xl font-bold" style="color:var(--danger)">0</div>
+                        <div class="text-xs" style="color:var(--fg-muted)">Incorrectes</div>
+                    </div>
+                </div>
+                <p id="scoreMessage" class="text-sm mb-8" style="color:var(--fg-muted)"></p>
+                <button onclick="restartQuiz()" class="px-8 py-4 rounded-xl font-bold transition-all hover:scale-105" style="background:var(--accent);color:#000">
+                    <i class="fas fa-redo mr-2"></i>Recommencer le QCM
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- BMR Table Section -->
+<section id="bmr" class="py-24 px-6">
+    <div class="max-w-7xl mx-auto">
+        <div class="fade-in mb-12">
+            <div class="accent-line mb-4"></div>
+            <h2 class="section-title mb-3">BMR & BHRe</h2>
+            <p class="section-subtitle">Bacteries multiresistantes impliquees dans les infections associees aux soins.</p>
+        </div>
+
+        <!-- Level badges -->
+        <div class="flex flex-wrap gap-3 mb-8 fade-in">
+            <div class="glass-card px-5 py-3 flex items-center gap-3">
+                <span class="badge badge-warn">BMR</span>
+                <span class="text-sm" style="color:var(--fg-muted)">Resistantes a plusieurs familles d'ATB</span>
+            </div>
+            <div class="glass-card px-5 py-3 flex items-center gap-3">
+                <span class="badge badge-danger">XDR</span>
+                <span class="text-sm" style="color:var(--fg-muted)">Sensibles a un petit nombre d'ATB</span>
+            </div>
+            <div class="glass-card px-5 py-3 flex items-center gap-3">
+                <span class="badge" style="background:rgba(255,71,87,0.2);color:#ff6b7a">BTR</span>
+                <span class="text-sm" style="color:var(--fg-muted)">Impasse therapeutique</span>
+            </div>
+        </div>
+
+        <div class="glass-card overflow-hidden fade-in">
+            <div class="overflow-x-auto">
+                <table class="bmr-table">
+                    <thead>
+                        <tr>
+                            <th>Abreviation</th>
+                            <th>Signification</th>
+                            <th>Profil de Resistance</th>
+                            <th>Niveau</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-bold" style="color:var(--fg)">EBLSE</td>
+                            <td>Entérobactéries productrices de BLSE</td>
+                            <td>Resistantes a toutes les betalactamines sauf imipeneme et cefoxitine</td>
+                            <td><span class="badge badge-warn">BMR</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold" style="color:var(--fg)">SARM</td>
+                            <td>Staphylococcus aureus resistant a la meticilline</td>
+                            <td>Resistant a toutes les betalactamines (gene mecA / PLP2a)</td>
+                            <td><span class="badge badge-warn">BMR</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold" style="color:var(--fg)">P. aeruginosa</td>
+                            <td>Pseudomonas aeruginosa multiresistant</td>
+                            <td>Resistant a ceftazidime, imipeneme, ciprofloxacine</td>
+                            <td><span class="badge badge-warn">BMR</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold" style="color:var(--fg)">Acinetobacter sp.</td>
+                            <td>Acinetobacter multiresistant</td>
+                            <td>Resistant a ceftazidime, ciprofloxacine, ou imipeneme</td>
+                            <td><span class="badge badge-warn">BMR</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold" style="color:var(--fg)">EPC</td>
+                            <td>Entérobactéries productrices de Carbapénèmases</td>
+                            <td>Resistantes aux carbapenemes — extension du spectre</td>
+                            <td><span class="badge badge-danger">BHRe</span></td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold" style="color:var(--fg)">ERG</td>
+                            <td>Entérocoque resistant aux Glycopeptides</td>
+                            <td>Resistant aux glycopeptides (vancomycine, teicoplanine)</td>
+                            <td><span class="badge badge-danger">BHRe</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SARM Detail -->
+        <div class="glass-card p-8 mt-8 fade-in" style="border-left:3px solid var(--warn)">
+            <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+                <i class="fas fa-star" style="color:var(--warn)"></i>
+                Focus: Resistance des Staphylocoques aux Betalactamines
+            </h3>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-bold text-sm mb-3" style="color:var(--accent)">Resistance a la Penicilline G</h4>
+                    <ul class="space-y-2 text-sm" style="color:var(--fg-muted)">
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--accent)"></i>Production de penicillinases extracellulaires inductibles, codees par plasmides</li>
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--accent)"></i>Inactivent: Penicilline G/V, aminopenicillines, carboxypenicillines, ureidopenicillines</li>
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--accent)"></i>Pas d'affinite pour: meticilline, oxacilline, cephalosporines, carbapenemes</li>
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--accent)"></i>Inhibees par: acide clavulanique</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm mb-3" style="color:var(--danger)">Resistance a l'Oxacilline = SARM</h4>
+                    <ul class="space-y-2 text-sm" style="color:var(--fg-muted)">
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--danger)"></i>Gene <strong style="color:var(--fg)">mecA</strong> code pour une <strong style="color:var(--fg)">PLP2a</strong> de faible affinite</li>
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--danger)"></i>Resistance intrinseque a TOUTES les betalactamines + inhibiteurs</li>
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--success)"></i>Exceptions: ceftaroline, ceftobiprole (nouvelles cephalosporines actives sur SARM)</li>
+                        <li class="flex items-start gap-2"><i class="fas fa-circle text-[5px] mt-2" style="color:var(--warn)"></i>Variant <strong style="color:var(--fg)">mecC</strong> (2011) : PLP2c additionnelle</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Antibiosensitivity Tests -->
+        <div class="glass-card p-8 mt-8 fade-in">
+            <h3 class="font-bold text-lg mb-6 flex items-center gap-2">
+                <i class="fas fa-vial" style="color:var(--accent)"></i>
+                Tests de Sensibilite aux Antibiotiques
+            </h3>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                <div class="p-4 rounded-xl" style="background:var(--bg);border:1px solid var(--border)">
+                    <h4 class="font-bold text-sm mb-2" style="color:var(--accent)">Phenotypiques Qualitatives</h4>
+                    <p class="text-xs" style="color:var(--fg-muted)">Antibiogramme classique par diffusion en milieu gele</p>
+                </div>
+                <div class="p-4 rounded-xl" style="background:var(--bg);border:1px solid var(--border)">
+                    <h4 class="font-bold text-sm mb-2" style="color:var(--accent)">Phenotypiques Quantitatives</h4>
+                    <p class="text-xs" style="color:var(--fg-muted)">CMB (Concentration Minimale Bactericide) et CMI (Concentration Minimale Inhibitrice)</p>
+                </div>
+                <div class="p-4 rounded-xl" style="background:var(--bg);border:1px solid var(--border)">
+                    <h4 class="font-bold text-sm mb-2" style="color:var(--accent)">Genotypiques</h4>
+                    <p class="text-xs" style="color:var(--fg-muted)">Detection directe de genes de resistance (PCR, sequencage)</p>
+                </div>
+            </div>
+            <!-- S/I/R -->
+            <h4 class="font-bold text-sm mb-4">Categorisation Clinique</h4>
+            <div class="grid sm:grid-cols-3 gap-4">
+                <div class="p-4 rounded-xl text-center" style="background:rgba(46,213,115,0.08);border:1px solid rgba(46,213,115,0.3)">
+                    <div class="text-2xl font-bold mb-1" style="color:var(--success)">S</div>
+                    <div class="text-xs font-bold mb-1" style="color:var(--success)">Sensible</div>
+                    <p class="text-xs" style="color:var(--fg-muted)">Forte probabilite de succes therapeutique a dose habituelle</p>
+                </div>
+                <div class="p-4 rounded-xl text-center" style="background:rgba(240,165,0,0.08);border:1px solid rgba(240,165,0,0.3)">
+                    <div class="text-2xl font-bold mb-1" style="color:var(--warn)">I</div>
+                    <div class="text-xs font-bold mb-1" style="color:var(--warn)">Intermediaire</div>
+                    <p class="text-xs" style="color:var(--fg-muted)">Succes therapeutique imprevisible — zone d'incertitude</p>
+                </div>
+                <div class="p-4 rounded-xl text-center" style="background:rgba(255,71,87,0.08);border:1px solid rgba(255,71,87,0.3)">
+                    <div class="text-2xl font-bold mb-1" style="color:var(--danger)">R</div>
+                    <div class="text-xs font-bold mb-1" style="color:var(--danger)">Resistant</div>
+                    <p class="text-xs" style="color:var(--fg-muted)">Forte probabilite d'echec therapeutique quel que soit le traitement</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="py-12 px-6" style="background:var(--bg-secondary);border-top:1px solid var(--border)">
+    <div class="max-w-7xl mx-auto text-center">
+        <div class="flex items-center justify-center gap-3 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+                <i class="fas fa-shield-virus text-xs text-black"></i>
+            </div>
+            <span class="font-bold text-sm" style="font-family:'Space Grotesk'">AntiBioResist</span>
+        </div>
+        <p class="text-sm mb-4" style="color:var(--fg-muted)">Les antibiotiques sont des medicaments dont on ne peut pas se passer. Pour en preserver l'efficacite aujourd'hui et pour les generations futures, il faut les reserver aux infections qui les necessitent.</p>
+        <p class="text-xs" style="color:var(--border)">Pharmacologie — Module 26 | Outil d'apprentissage</p>
+    </div>
+</footer>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+
+const mechanismsData = [
+    {
+        title: "Inactivation Enzymatique de l'Antibiotique",
+        icon: "fa-scissors",
+        color: "#ff4757",
+        desc: "Un des mecanismes les plus repandus et des plus efficaces. La bacterie produit des enzymes qui modifient la structure de l'antibiotique par clivage ou addition d'un groupement chimique, lui faisant perdre sa capacite a se lier a sa cible.",
+        examples: [
+            { name: "Penicillinases (S. aureus)", desc: "Agissent sur penicilline G et A. Inertes face a oxacilline, cephalosporines. Inhibees par acide clavulanique." },
+            { name: "BLSE (Spectre Etendu)", desc: "Confèrent resistance a TOUTES les betalactamines sauf cephamycine et carbapenemes." },
+            { name: "Carbapénèmases", desc: "Inhibent les carbapenemes, jusque-la molecules de choix pour les infections a BLSE." }
+        ],
+        visual: `<svg viewBox="0 0 400 250" width="100%" style="max-width:500px">
+            <rect x="20" y="60" width="160" height="130" rx="12" fill="none" stroke="#1e3a2f" stroke-width="2"/>
+            <text x="100" y="45" text-anchor="middle" fill="#8fa89b" font-size="12" font-weight="600">Membrane Externe</text>
+            <rect x="40" y="80" width="120" height="90" rx="8" fill="none" stroke="#1e3a2f" stroke-width="1.5" stroke-dasharray="4"/>
+            <text x="100" y="130" text-anchor="middle" fill="#8fa89b" font-size="10">Espace Periplasmique</text>
+            <!-- Enzyme -->
+            <circle cx="100" cy="105" r="18" fill="rgba(255,71,87,0.15)" stroke="#ff4757" stroke-width="2"/>
+            <text x="100" y="109" text-anchor="middle" fill="#ff4757" font-size="10" font-weight="700">ENZ</text>
+            <!-- ATB entering -->
+            <rect x="180" y="95" width="50" height="20" rx="4" fill="rgba(0,201,167,0.2)" stroke="#00c9a7" stroke-width="1.5"/>
+            <text x="205" y="109" text-anchor="middle" fill="#00c9a7" font-size="9" font-weight="600">ATB</text>
+            <!-- Arrow in -->
+            <line x1="175" y1="105" x2="120" y2="105" stroke="#00c9a7" stroke-width="1.5" marker-end="url(#arrowG)"/>
+            <!-- Broken ATB -->
+            <rect x="260" y="95" width="20" height="8" rx="2" fill="rgba(255,71,87,0.3)" stroke="#ff4757" stroke-width="1"/>
+            <rect x="285" y="95" width="20" height="8" rx="2" fill="rgba(255,71,87,0.3)" stroke="#ff4757" stroke-width="1"/>
+            <line x1="118" y1="105" x2="255" y2="99" stroke="#ff4757" stroke-width="1" stroke-dasharray="3" marker-end="url(#arrowR)"/>
+            <text x="310" y="103" fill="#ff4757" font-size="9" font-weight="600">Inactive</text>
+            <!-- Inner membrane -->
+            <rect x="40" y="190" width="120" height="3" rx="1.5" fill="#1e3a2f"/>
+            <text x="100" y="215" text-anchor="middle" fill="#8fa89b" font-size="10">Membrane Cytoplasmique</text>
+            <defs>
+                <marker id="arrowG" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#00c9a7"/></marker>
+                <marker id="arrowR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#ff4757"/></marker>
+            </defs>
+        </svg>`
+    },
+    {
+        title: "Modification ou Remplacement de la Cible",
+        icon: "fa-bullseye",
+        color: "#f0a500",
+        desc: "La cible de l'antibiotique est structurellement modifiee ou remplacee, de telle sorte que l'antibiotique ne puisse plus se lier et exercer son activite. Exemple cle: les SARM avec PLP2a de faible affinite codee par mecA.",
+        examples: [
+            { name: "SARM — PLP2a (mecA)", desc: "Proteine de liaison a la penicilline de faible affinite. Resistance a TOUTES les betalactamines sauf ceftaroline/ceftobiprole." },
+            { name: "SARM — PLP2c (mecC)", desc: "Variant decrit en 2011, meme mecanisme de resistance a la meticilline." },
+            { name: "Modification des PLP (coco Gram+)", desc: "Modification des Proteines de Liaison a la Penicilline chez les pneumocoques (PSDP)." }
+        ],
+        visual: `<svg viewBox="0 0 400 250" width="100%" style="max-width:500px">
+            <rect x="30" y="40" width="140" height="170" rx="12" fill="none" stroke="#1e3a2f" stroke-width="2"/>
+            <text x="100" y="30" text-anchor="middle" fill="#8fa89b" font-size="12" font-weight="600">Bacterie</text>
+            <!-- Normal target -->
+            <circle cx="75" cy="100" r="25" fill="rgba(0,201,167,0.1)" stroke="#00c9a7" stroke-width="2"/>
+            <text x="75" y="97" text-anchor="middle" fill="#00c9a7" font-size="8" font-weight="600">Cible</text>
+            <text x="75" y="110" text-anchor="middle" fill="#00c9a7" font-size="7">Normale</text>
+            <!-- ATB binding to normal -->
+            <rect x="150" y="88" width="40" height="16" rx="3" fill="rgba(0,201,167,0.2)" stroke="#00c9a7" stroke-width="1.5"/>
+            <text x="170" y="100" text-anchor="middle" fill="#00c9a7" font-size="8" font-weight="600">ATB</text>
+            <line x1="148" y1="96" x2="102" y2="98" stroke="#00c9a7" stroke-width="1.5" marker-end="url(#arrowG2)"/>
+            <text x="130" y="85" fill="#2ed573" font-size="8">Liaison ✓</text>
+            <!-- Modified target -->
+            <circle cx="75" cy="175" r="25" fill="rgba(240,165,0,0.1)" stroke="#f0a500" stroke-width="2" stroke-dasharray="5"/>
+            <text x="75" y="172" text-anchor="middle" fill="#f0a500" font-size="8" font-weight="600">Cible</text>
+            <text x="75" y="185" text-anchor="middle" fill="#f0a500" font-size="7">Modifiee</text>
+            <!-- ATB unable to bind -->
+            <rect x="150" y="163" width="40" height="16" rx="3" fill="rgba(0,201,167,0.2)" stroke="#00c9a7" stroke-width="1.5"/>
+            <text x="170" y="175" text-anchor="middle" fill="#00c9a7" font-size="8" font-weight="600">ATB</text>
+            <line x1="148" y1="171" x2="105" y2="173" stroke="#ff4757" stroke-width="1.5" stroke-dasharray="3"/>
+            <text x="130" y="160" fill="#ff4757" font-size="8">No Liaison ✗</text>
+            <!-- Cross -->
+            <line x1="96" y1="165" x2="106" y2="185" stroke="#ff4757" stroke-width="2.5"/>
+            <line x1="106" y1="165" x2="96" y2="185" stroke="#ff4757" stroke-width="2.5"/>
+            <defs>
+                <marker id="arrowG2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#00c9a7"/></marker>
+            </defs>
+        </svg>`
+    },
+    {
+        title: "Pompes a Efflux Actif",
+        icon: "fa-arrow-up-from-bracket",
+        color: "#4dabf7",
+        desc: "Mediees par des proteines transmembranaires qui eliminent l'antibiotique de la cellule des son apparition. La resistance provient de la reduction de la concentration en antimicrobien dans le cytoplasme, limitant l'acces a la cible.",
+        examples: [
+            { name: "P. aeruginosa — Ticarcilline", desc: "Efflux actif de la ticarcilline par des pompes specifiques." },
+            { name: "P. aeruginosa — Fluoroquinolones", desc: "Mecanisme d'efflux egalement implique dans la resistance aux fluoroquinolones." },
+            { name: "P. aeruginosa — Aminosides", desc: "Les pompes a efflux contribuent aussi a la resistance aux aminosides." }
+        ],
+        visual: `<svg viewBox="0 0 400 250" width="100%" style="max-width:500px">
+            <rect x="40" y="50" width="200" height="160" rx="12" fill="none" stroke="#1e3a2f" stroke-width="2"/>
+            <text x="140" y="40" text-anchor="middle" fill="#8fa89b" font-size="12" font-weight="600">Bacterie (Gram -)</text>
+            <!-- Outer membrane -->
+            <line x1="50" y1="70" x2="230" y2="70" stroke="#1e3a2f" stroke-width="2"/>
+            <text x="260" y="74" fill="#8fa89b" font-size="9">Membrane ext.</text>
+            <!-- Inner membrane -->
+            <line x1="50" y1="180" x2="230" y2="180" stroke="#1e3a2f" stroke-width="2"/>
+            <text x="260" y="184" fill="#8fa89b" font-size="9">Membrane cyt.</text>
+            <!-- Efflux pump protein -->
+            <rect x="120" y="80" width="30" height="100" rx="4" fill="rgba(77,171,247,0.12)" stroke="#4dabf7" stroke-width="2"/>
+            <text x="135" y="135" text-anchor="middle" fill="#4dabf7" font-size="8" font-weight="700" transform="rotate(-90,135,135)">POMPE</text>
+            <!-- ATB entering -->
+            <rect x="260" y="150" width="35" height="14" rx="3" fill="rgba(0,201,167,0.2)" stroke="#00c9a7" stroke-width="1.5"/>
+            <text x="278" y="160" text-anchor="middle" fill="#00c9a7" font-size="8" font-weight="600">ATB</text>
+            <line x1="258" y1="157" x2="155" y2="157" stroke="#00c9a7" stroke-width="1.5" marker-end="url(#arrowG3)"/>
+            <!-- ATB being pumped out -->
+            <path d="M135,130 Q135,90 135,80" fill="none" stroke="#4dabf7" stroke-width="2" marker-end="url(#arrowB)"/>
+            <rect x="280" y="60" width="35" height="14" rx="3" fill="rgba(77,171,247,0.2)" stroke="#4dabf7" stroke-width="1.5"/>
+            <text x="298" y="70" text-anchor="middle" fill="#4dabf7" font-size="8" font-weight="600">ATB</text>
+            <line x1="152" y1="85" x2="278" y2="67" stroke="#4dabf7" stroke-width="1.5" stroke-dasharray="4" marker-end="url(#arrowB)"/>
+            <text x="220" y="58" fill="#4dabf7" font-size="8" font-weight="600">Efflux →</text>
+            <defs>
+                <marker id="arrowG3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#00c9a7"/></marker>
+                <marker id="arrowB" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#4dabf7"/></marker>
+            </defs>
+        </svg>`
+    },
+    {
+        title: "Permeabilite Reduite",
+        icon: "fa-shield-halved",
+        color: "#a29bfe",
+        desc: "Chez les bacteries Gram negatif, les antibiotiques hydrophiles penetrent via des proteines transmembranaires appelees porines. Des mutations reduisent le nombre ou modifient la structure des porines, diminuant la permeabilite membranaire.",
+        examples: [
+            { name: "P. aeruginosa — Imipeneme", desc: "Resistance par impermeabilite liee a une perte ou modification des porines." },
+            { name: "Mutations des porines", desc: "Diminution quantitative ou modification de la taille des porines essentielles." },
+            { name: "BGN et molecules hydrophiles", desc: "Les antibiotiques hydrophiles dependent des porines pour traverser la membrane externe." }
+        ],
+        visual: `<svg viewBox="0 0 400 250" width="100%" style="max-width:500px">
+            <!-- Normal membrane with porins -->
+            <rect x="20" y="40" width="160" height="170" rx="12" fill="none" stroke="#1e3a2f" stroke-width="2"/>
+            <text x="100" y="30" text-anchor="middle" fill="#8fa89b" font-size="11" font-weight="600">Normal</text>
+            <!-- Membrane line -->
+            <line x1="30" y1="60" x2="170" y2="60" stroke="#1e3a2f" stroke-width="3"/>
+            <line x1="30" y1="190" x2="170" y2="190" stroke="#1e3a2f" stroke-width="3"/>
+            <!-- Porins (open) -->
+            <rect x="55" y="52" width="14" height="16" rx="2" fill="rgba(0,201,167,0.2)" stroke="#00c9a7" stroke-width="1.5"/>
+            <rect x="95" y="52" width="14" height="16" rx="2" fill="rgba(0,201,167,0.2)" stroke="#00c9a7" stroke-width="1.5"/>
+            <rect x="135" y="52" width="14" height="16" rx="2" fill="rgba(0,201,167,0.2)" stroke="#00c9a7" stroke-width="1.5"/>
+            <text x="100" y="90" text-anchor="middle" fill="#8fa89b" font-size="8">Porines ouvertes</text>
+            <!-- ATB passing through -->
+            <rect x="195" y="55" width="30" height="10" rx="2" fill="rgba(0,201,167,0.3)" stroke="#00c9a7" stroke-width="1"/>
+            <text x="210" y="63" text-anchor="middle" fill="#00c9a7" font-size="7" font-weight="600">ATB</text>
+            <line x1="193" y1="60" x2="152" y2="60" stroke="#00c9a7" stroke-width="1.5" marker-end="url(#arrowG4)"/>
+            <text x="210" y="80" fill="#2ed573" font-size="8">Passe ✓</text>
+
+            <!-- Resistant membrane -->
+            <rect x="240" y="40" width="160" height="170" rx="12" fill="none" stroke="#a29bfe" stroke-width="2" stroke-dasharray="6"/>
+            <text x="320" y="30" text-anchor="middle" fill="#a29bfe" font-size="11" font-weight="600">Resistant</text>
+            <line x1="250" y1="60" x2="390" y2="60" stroke="#a29bfe" stroke-width="3" opacity="0.4"/>
+            <line x1="250" y1="190" x2="390" y2="190" stroke="#a29bfe" stroke-width="3" opacity="0.4"/>
+            <!-- Porins (closed/missing) -->
+            <rect x="275" y="52" width="14" height="16" rx="2" fill="rgba(162,155,254,0.1)" stroke="#a29bfe" stroke-width="1.5" stroke-dasharray="3"/>
+            <line x1="275" y1="52" x2="289" y2="68" stroke="#ff4757" stroke-width="2"/>
+            <line x1="289" y1="52" x2="275" y2="68" stroke="#ff4757" stroke-width="2"/>
+            <text x="320" y="90" text-anchor="middle" fill="#a29bfe" font-size="8">Porines fermees/absentes</text>
+            <!-- ATB blocked -->
+            <rect x="205" y="130" width="30" height="10" rx="2" fill="rgba(0,201,167,0.3)" stroke="#00c9a7" stroke-width="1"/>
+            <text x="220" y="138" text-anchor="middle" fill="#00c9a7" font-size="7" font-weight="600">ATB</text>
+            <line x1="237" y1="135" x2="260" y2="65" stroke="#ff4757" stroke-width="1.5" stroke-dasharray="3"/>
+            <text x="255" y="130" fill="#ff4757" font-size="8">Bloque ✗</text>
+            <defs>
+                <marker id="arrowG4" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#00c9a7"/></marker>
+            </defs>
+        </svg>`
+    }
+];
+
+const flashcardsData = [
+    { front: "Definition microbiologique de la resistance bacterienne", back: "Une souche bacterienne est resistante lorsqu'elle est capable de se developper en presence d'une concentration d'ATB plus elevee que celle qui inhibe la majorite des autres souches de la meme espece." },
+    { front: "Definition clinique de la resistance", back: "Une bacterie est resistante quand elle echappe a l'action de l'antibiotique prescrit, se manifestant par un echec clinique (relatif ou absolu) apres ~72h de traitement." },
+    { front: "Resistance naturelle: 3 caracteristiques cles", back: "1) Presente chez TOUTES les souches de l'espece\n2) Transmission VERTICALE (descendance)\n3) Support CHROMOSOMIQUE — marqueur d'identification" },
+    { front: "Resistance acquise chromosomique vs extra-chromosomique", back: "Chromosomique: mutation, rare, verticale, permanente.\nExtra-chromosomique (80%): plasmides/transposons/integrons, frequence elevee, HORIZONTALE, contagieuse, non specifique, poly-resistance possible." },
+    { front: "3 modes de transfert genetique horizontal", back: "1) TRANSFORMATION: acquisition d'ADN libre\n2) TRANSDUCTION: transfert par bacteriophage\n3) CONJUGAISON: contact cellulaire direct (plasmides)" },
+    { front: "Les 4 mecanismes de resistance aux ATB", back: "1) Inactivation enzymatique de l'ATB\n2) Modification ou remplacement de la cible\n3) Pompes a efflux (efflux actif)\n4) Permeabilite reduite" },
+    { front: "Penicillinases: spectre et limites", back: "Agissent sur: Penicilline G/V, aminopenicillines, carboxypenicillines, ureidopenicillines.\nINERTES face a: oxacilline, cephalosporines, carbapenemes.\nInhibees par: acide clavulanique." },
+    { front: "BLSE: definition et spectre", back: "Beta-lactamases a Spectre Etendu. Confèrent resistance a TOUTES les betalactamines SAUF la cephamycine et les carbapenemes." },
+    { front: "SARM: mecanisme et gene responsable", back: "Gene mecA code pour PLP2a (Proteine de Liaison a la Penicilline) de faible affinite.\nResistance intrinseque a TOUTES les betalactamines + inhibiteurs.\nExceptions: ceftaroline, ceftobiprole.\nVariant: mecC (2011) = PLP2c." },
+    { front: "Carbapénèmases: pourquoi sont-elles critiques?", back: "Elles inhibent les CARBAPENEMES, qui etaient les molecules de choix pour traiter les infections a BLSE. Leur emergence cree une impasse therapeutique." },
+    { front: "Pression de selection: mecanisme", back: "Les ATB deciment les bacteries sensibles de la flore (surtout digestive). Les souches resistantes prosterent et se repandent, augmentant le risque futur d'infection resistante chez le patient." },
+    { front: "Categorisation clinique: S / I / R", back: "S (Sensible): forte probabilite de succes a dose habituelle.\nI (Intermediaire): succes imprevisible, zone d'incertitude.\nR (Resistant): forte probabilite d'echec quel que soit le traitement." }
+];
+
+const mcqData = [
+    {
+        q: "Une souche bacterienne est dite resistante (definition microbiologique) lorsque :",
+        options: [
+            "Elle ne se developpe qu'en l'absence totale d'antibiotique",
+            "Elle se developpe en presence d'une concentration d'ATB superieure a celle qui inhibe la majorite des souches de la meme espece",
+            "Elle est morte en presence de toute concentration d'antibiotique",
+            "Elle ne peut etre isolee que sur milieu sans antibiotique"
+        ],
+        correct: 1,
+        explanation: "La definition microbiologique precise bien qu'une souche est resistante si elle supporte une concentration d'ATB plus elevee que celle qui inhibe la majorite des souches de la meme espece."
+    },
+    {
+        q: "L'echec clinique de l'antibiotherapie se manifeste generalement apres combien de temps ?",
+        options: ["24 heures", "48 heures", "Environ 72 heures", "7 jours"],
+        correct: 2,
+        explanation: "Dans la majorite des infections, un echec clinique se traduit par l'absence d'amelioration (fièvre, etat general) apres environ 72 heures de traitement."
+    },
+    {
+        q: "La resistance naturelle est caracterisee par :",
+        options: [
+            "Une transmission horizontale par plasmides",
+            "Un support genetique extra-chromosomique",
+            "Une transmission verticale et un support chromosomique",
+            "Une acquisition par conjugaison bacterienne"
+        ],
+        correct: 2,
+        explanation: "La resistance naturelle est d'origine chromosomique, preexiste chez la bacterie, est specifique, stable et se transmet toujours de maniere verticale."
+    },
+    {
+        q: "Quel pourcentage de resistances acquises est d'origine extra-chromosomique ?",
+        options: ["20%", "50%", "70%", "80%"],
+        correct: 3,
+        explanation: "La resistance acquise extra-chromosomique represente 80% des cas, liee a l'acquisition de genes par plasmides, transposons ou integrons."
+    },
+    {
+        q: "Parmi ces elements genetiques mobiles, lequel n'est pas un support de resistance acquise extra-chromosomique ?",
+        options: ["Plasmides", "Transposons", "Chromosome", "Integrons"],
+        correct: 2,
+        explanation: "Le chromosome est le support de la resistance naturelle et des mutations. Les plasmides, transposons et integrons sont des elements genetiques mobiles extra-chromosomiques."
+    },
+    {
+        q: "La resistance acquise extra-chromosomique se transmet par :",
+        options: ["Transmission verticale uniquement", "Transmission horizontale (transduction, transformation, conjugaison)", "Mitose cellulaire", "Division binaire uniquement"],
+        correct: 1,
+        explanation: "La resistance extra-chromosomique est contagieuse, se transmet par transfert horizontal: transduction, transformation ou conjugaison bacterienne."
+    },
+    {
+        q: "Les penicillinases produites par S. aureus sont inhibees par :",
+        options: ["L'oxacilline", "La vancomycine", "L'acide clavulanique", "La ceftazidime"],
+        correct: 2,
+        explanation: "Les penicillinases sont inhibees par l'acide clavulanique. Elles sont inertes face a l'oxacilline et aux cephalosporines."
+    },
+    {
+        q: "Les BLSE conferent la resistance a toutes les betalactamines SAUF :",
+        options: ["La penicilline G et l'amoxicilline", "La cephamycine et les carbapenemes", "L'oxacilline et la cloxacilline", "Les cephalosporines de 3e generation uniquement"],
+        correct: 1,
+        explanation: "Les BLSE conferent la resistance a TOUTES les betalactamines sauf la cephamycine et les carbapenemes."
+    },
+    {
+        q: "Le gene mecA chez SARM code pour :",
+        options: [
+            "Une penicillinase inductible",
+            "Une carbapenemase",
+            "Une PLP2a de faible affinite pour les betalactamines",
+            "Une pompe a efflux"
+        ],
+        correct: 2,
+        explanation: "Le gene mecA code pour la PLP2a, proteine de liaison a la penicilline de faible affinite, responsable de la resistance intrinseque a toutes les betalactamines."
+    },
+    {
+        q: "Quelles sont les seules betalactamines actives sur les SARM ?",
+        options: ["L'amoxicilline + acide clavulanique", "L'imipeneme et le meropeneme", "La ceftaroline et le ceftobiprole", "La cefoxitine et la ceftazidime"],
+        correct: 2,
+        explanation: "Les ceftaroline et ceftobiprole sont les nouvelles cephalosporines actives sur les SARM. Toutes les autres betalactamines sont inneficaces."
+    },
+    {
+        q: "Le mecanisme de resistance de P. aeruginosa a l'imipeneme est :",
+        options: [
+            "La production de BLSE",
+            "L'impermeabilite (perte/modification des porines)",
+            "La modification de la cible (PLP)",
+            "La production de penicillinases"
+        ],
+        correct: 1,
+        explanation: "La resistance de P. aeruginosa a l'imipeneme est due a l'impermeabilite par perte ou modification des porines membranaires."
+    },
+    {
+        q: "Les pompes a efflux agissent en :",
+        options: [
+            "Modifiant la structure de l'antibiotique",
+            "Eliminant l'antibiotique de la cellule bacterienne",
+            "Modifiant la cible de l'antibiotique",
+            "Detruisant la membrane de l'antibiotique"
+        ],
+        correct: 1,
+        explanation: "Les pompes a efflux sont des proteines transmembranaires qui eliminent l'antibiotique de la cellule des son apparition, reduisant sa concentration cytoplasmique."
+    },
+    {
+        q: "Que signifie l'abreviation EBLSE ?",
+        options: [
+            "Entérobactéries a Beta-Lactamase Sensible Etendue",
+            "Entérobactéries Productrices de Beta-Lactamase a Spectre Etendu",
+            "Escherichia coli Beta-Lactamase Spectre Etendu",
+            "Entérobactéries Resistance Large Spectre Etendu"
+        ],
+        correct: 1,
+        explanation: "EBLSE = Entérobactéries productrices de Beta-Lactamase a Spectre Etendu. Ce sont des BMR resistantes a toutes les betalactamines sauf imipeneme et cefoxitine."
+    },
+    {
+        q: "Dans la categorisation clinique, une souche 'Intermediaire' (I) signifie :",
+        options: [
+            "Une forte probabilite de succes therapeutique",
+            "Une forte probabilite d'echec therapeutique",
+            "Un succes therapeutique imprevisible, zone d'incertitude",
+            "Que l'antibiotique est inactif in vitro"
+        ],
+        correct: 2,
+        explanation: "La categorie 'Intermediaire' est une zone d'incertitude qui ne peut pas predir du succes ou de l'echec therapeutique. Le resultat est imprevisible."
+    },
+    {
+        q: "Parmi ces facteurs favorisants, lequel n'est pas cite dans le cours ?",
+        options: [
+            "Mauvais usage des antibiotiques dans les pays en developpement",
+            "Usage des antibiotiques chez les animaux",
+            "Pression de selection par les antimicrobiens",
+            "Resistance naturelle des bacteries aerobies"
+        ],
+        correct: 3,
+        explanation: "Les 4 facteurs cites sont: mauvais usage des ATB, usage veterinaire, pression de selection, et dissemination. La 'resistance naturelle des bacteries aerobies' n'est pas un facteur favorisant."
+    }
+];
+
+
+// ============================================================
+// HERO CANVAS — Animated bacteria particles
+// ============================================================
+(function() {
+    const canvas = document.getElementById('heroCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let w, h;
+
+    function resize() {
+        w = canvas.width = canvas.offsetWidth;
+        h = canvas.height = canvas.offsetHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    class Particle {
+        constructor() {
+            this.reset();
+        }
+        reset() {
+            this.x = Math.random() * w;
+            this.y = Math.random() * h;
+            this.r = Math.random() * 3 + 1;
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = (Math.random() - 0.5) * 0.5;
+            this.alpha = Math.random() * 0.3 + 0.05;
+            this.type = Math.random() > 0.7 ? 'rod' : 'cocci';
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            if (this.x < -20 || this.x > w + 20 || this.y < -20 || this.y > h + 20) this.reset();
+        }
+        draw() {
+            ctx.save();
+            ctx.globalAlpha = this.alpha;
+            ctx.fillStyle = '#00c9a7';
+            if (this.type === 'cocci') {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, Math.max(1, this.r), 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                const rw = Math.max(1, this.r * 2.5);
+                const rh = Math.max(1, this.r);
+                ctx.ellipse(this.x, this.y, rw, rh, Math.random() * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
+    for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+    function animate() {
+        ctx.clearRect(0, 0, w, h);
+        // Draw connections
+        for (let i = 0; i < particles.length; i++) {
+            for (let j = i + 1; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 120) {
+                    ctx.strokeStyle = `rgba(0,201,167,${0.04 * (1 - dist / 120)})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    ctx.stroke();
+                }
+            }
+        }
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(animate);
+    }
+    animate();
+})();
+
+
+// ============================================================
+// MOBILE MENU
+// ============================================================
+document.getElementById('mobileMenuBtn').addEventListener('click', function() {
+    const menu = document.getElementById('mobileMenu');
+    menu.classList.toggle('hidden');
+});
+document.querySelectorAll('#mobileMenu a').forEach(a => {
+    a.addEventListener('click', () => document.getElementById('mobileMenu').classList.add('hidden'));
+});
+
+
+// ============================================================
+// SCROLL REVEAL
+// ============================================================
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+        }
+    });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+
+// ============================================================
+// MECHANISM EXPLORER
+// ============================================================
+let currentMech = 0;
+
+function renderMechanism(index) {
+    const m = mechanismsData[index];
+    const container = document.getElementById('mechContent');
+    container.innerHTML = `
+        <div class="glass-card p-8 md:p-10">
+            <div class="grid lg:grid-cols-2 gap-8 items-center">
+                <div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:${m.color}22;border:1px solid ${m.color}44">
+                            <i class="fas ${m.icon} text-lg" style="color:${m.color}"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">${m.title}</h3>
+                    </div>
+                    <p class="mb-6 leading-relaxed" style="color:var(--fg-muted)">${m.desc}</p>
+                    <h4 class="font-bold text-sm mb-3" style="color:${m.color}">Exemples cles</h4>
+                    <div class="space-y-3">
+                        ${m.examples.map(ex => `
+                            <div class="p-4 rounded-xl" style="background:var(--bg);border:1px solid var(--border)">
+                                <p class="font-semibold text-sm mb-1" style="color:var(--fg)">${ex.name}</p>
+                                <p class="text-xs" style="color:var(--fg-muted)">${ex.desc}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="mech-visual flex justify-center">
+                    ${m.visual}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+document.querySelectorAll('.mech-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.mech-tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+        currentMech = parseInt(this.dataset.mech);
+        renderMechanism(currentMech);
+    });
+});
+
+renderMechanism(0);
+
+
+// ============================================================
+// FLASHCARDS
+// ============================================================
+let fcIndex = 0;
+let fcData = [...flashcardsData];
+
+function renderFlashcard() {
+    const card = fcData[fcIndex];
+    document.getElementById('fcFront').innerHTML = `
+        <div class="text-xs font-bold mb-4 px-3 py-1 rounded-full" style="background:var(--accent-dim);color:var(--accent)">QUESTION</div>
+        <p class="text-lg font-semibold leading-relaxed">${card.front}</p>
+        <p class="text-xs mt-6" style="color:var(--fg-muted)"><i class="fas fa-hand-pointer mr-1"></i> Cliquer pour voir la reponse</p>
+    `;
+    document.getElementById('fcBack').innerHTML = `
+        <div class="text-xs font-bold mb-4 px-3 py-1 rounded-full" style="background:rgba(46,213,115,0.15);color:var(--success)">REPONSE</div>
+        <p class="text-sm leading-relaxed" style="white-space:pre-line">${card.back}</p>
+    `;
+    document.getElementById('fcCounter').textContent = `${fcIndex + 1} / ${fcData.length}`;
+    document.getElementById('fcProgress').style.width = `${((fcIndex + 1) / fcData.length) * 100}%`;
+    // Unflip
+    document.getElementById('flashcardInner').classList.remove('flipped');
+}
+
+document.getElementById('fcNext').addEventListener('click', () => {
+    fcIndex = (fcIndex + 1) % fcData.length;
+    renderFlashcard();
+});
+document.getElementById('fcPrev').addEventListener('click', () => {
+    fcIndex = (fcIndex - 1 + fcData.length) % fcData.length;
+    renderFlashcard();
+});
+document.getElementById('fcShuffle').addEventListener('click', () => {
+    fcData = [...flashcardsData].sort(() => Math.random() - 0.5);
+    fcIndex = 0;
+    renderFlashcard();
+    showToast('Cartes melangees !', 'info');
+});
+
+renderFlashcard();
+
+
+// ============================================================
+// MCQ QUIZ
+// ============================================================
+let qIndex = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = false;
+
+function renderQuestion() {
+    answered = false;
+    const q = mcqData[qIndex];
+    document.getElementById('qNum').textContent = `Question ${qIndex + 1}/${mcqData.length}`;
+    document.getElementById('qCorrect').textContent = correctCount;
+    document.getElementById('qWrong').textContent = wrongCount;
+    document.getElementById('quizProgress').style.width = `${(qIndex / mcqData.length) * 100}%`;
+    document.getElementById('questionText').textContent = q.q;
+    document.getElementById('explanationBox').classList.add('hidden');
+    document.getElementById('nextQBtn').classList.add('hidden');
+
+    const letters = ['A', 'B', 'C', 'D'];
+    document.getElementById('optionsContainer').innerHTML = q.options.map((opt, i) => `
+        <div class="mcq-option" data-index="${i}" onclick="selectAnswer(${i})">
+            <span class="letter">${letters[i]}</span>
+            <span class="text-sm">${opt}</span>
+        </div>
+    `).join('');
+}
+
+function selectAnswer(index) {
+    if (answered) return;
+    answered = true;
+    const q = mcqData[qIndex];
+    const options = document.querySelectorAll('.mcq-option');
+
+    options.forEach(opt => {
+        opt.classList.add('disabled');
+        const i = parseInt(opt.dataset.index);
+        if (i === q.correct) opt.classList.add('correct');
+        if (i === index && i !== q.correct) opt.classList.add('incorrect');
+    });
+
+    if (index === q.correct) {
+        correctCount++;
+        document.getElementById('qCorrect').textContent = correctCount;
+        showToast('Correct !', 'success');
+    } else {
+        wrongCount++;
+        document.getElementById('qWrong').textContent = wrongCount;
+        showToast('Incorrect', 'error');
+    }
+
+    document.getElementById('explanationText').textContent = q.explanation;
+    document.getElementById('explanationBox').classList.remove('hidden');
+
+    if (qIndex < mcqData.length - 1) {
+        document.getElementById('nextQBtn').classList.remove('hidden');
+    } else {
+        // Show results after delay
+        setTimeout(showResults, 1500);
+    }
+}
+
+document.getElementById('nextQBtn').addEventListener('click', () => {
+    qIndex++;
+    renderQuestion();
+});
+
+function showResults() {
+    document.getElementById('quizContainer').classList.add('hidden');
+    document.getElementById('quizResults').classList.remove('hidden');
+    document.getElementById('quizResults').classList.add('visible');
+
+    const percent = Math.round((correctCount / mcqData.length) * 100);
+    document.getElementById('scorePercent').textContent = percent + '%';
+    document.getElementById('finalCorrect').textContent = correctCount;
+    document.getElementById('finalWrong').textContent = wrongCount;
+
+    // Animate circle
+    const circle = document.getElementById('scoreCircle');
+    const offset = 440 - (440 * percent / 100);
+    setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+
+    // Color based on score
+    if (percent >= 80) {
+        circle.style.stroke = 'var(--success)';
+        document.getElementById('scoreMessage').textContent = 'Excellent ! Vous maitrisez parfaitement ce chapitre.';
+    } else if (percent >= 60) {
+        circle.style.stroke = 'var(--warn)';
+        document.getElementById('scoreMessage').textContent = 'Bon niveau ! Revisez les points faibles pour perfectionner.';
+    } else {
+        circle.style.stroke = 'var(--danger)';
+        document.getElementById('scoreMessage').textContent = 'Besoin de revision. Relisez le resume et reessayez.';
+    }
+}
+
+function restartQuiz() {
+    qIndex = 0;
+    correctCount = 0;
+    wrongCount = 0;
+    document.getElementById('quizContainer').classList.remove('hidden');
+    document.getElementById('quizResults').classList.add('hidden');
+    document.getElementById('scoreCircle').style.strokeDashoffset = 440;
+    renderQuestion();
+}
+
+renderQuestion();
+
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type) {
+    const toast = document.getElementById('toast');
+    const icons = { success: 'fa-check-circle', error: 'fa-times-circle', info: 'fa-info-circle' };
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `<i class="fas ${icons[type]}"></i> ${message}`;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+
+// ============================================================
+// NAV ACTIVE STATE ON SCROLL
+// ============================================================
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-link');
+window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(section => {
+        const top = section.offsetTop - 100;
+        if (scrollY >= top) current = section.getAttribute('id');
+    });
+    navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+    });
+});
+
+
+// ============================================================
+// KEYBOARD SUPPORT FOR FLASHCARDS
+// ============================================================
+document.addEventListener('keydown', (e) => {
+    // Only if flashcards section is visible
+    const fcSection = document.getElementById('flashcards');
+    const rect = fcSection.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+        if (e.key === 'ArrowRight') { fcIndex = (fcIndex + 1) % fcData.length; renderFlashcard(); }
+        if (e.key === 'ArrowLeft') { fcIndex = (fcIndex - 1 + fcData.length) % fcData.length; renderFlashcard(); }
+        if (e.key === ' ') { e.preventDefault(); document.getElementById('flashcardInner').classList.toggle('flipped'); }
+    }
+});
+</script>
+
+</body>
+  </html>
